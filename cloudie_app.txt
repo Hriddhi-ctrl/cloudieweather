@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Cloudie ☁️ — Hackathon Ready</title>
+<style>
+  :root{
+    --container-bg:#F4CAE0;
+    --text:#0b3c5d;
+    --heading:#2a9d8f;
+    --input:#d7b9d5;
+    --btn:#64A6BD;
+    --btn-hover:#4f8ca3;
+  }
+  /* Dark theme tokens */
+  body.dark{
+    --container-bg:#1e1f2e;
+    --text:#f3f4f6;
+    --heading:#a1c4fd;
+    --input:#555;
+    --btn:#4f8ca3;
+    --btn-hover:#64A6BD;
+    background: linear-gradient(120deg,#232526,#414345);
+  }
+
+  /* Base layout */
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    height:100svh;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(120deg,#90A8C3,#ADA7C9);
+    transition: background 800ms ease;
+  }
+  .app{
+    position:relative;
+    width:min(420px,94vw);
+    z-index:1;
+  }
+  .card{
+    background:var(--container-bg);
+    color:var(--text);
+    border-radius:20px;
+    padding:22px;
+    box-shadow:0 12px 28px rgba(0,0,0,.25);
+    backdrop-filter: blur(2px);
+    transition: background 300ms ease,color 300ms ease;
+  }
+  h1{
+    margin:0 0 10px;
+    font-size:26px;
+    color:var(--heading);
+    letter-spacing:.4px;
+  }
+  .sub{
+    margin:0 0 14px;
+    opacity:.8;
+    font-size:13px;
+  }
+
+  /* Search row */
+  .row{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .row.stacked{flex-direction:column;align-items:stretch}
+  .input{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:#ffffffa6;
+    border:2px solid var(--input);
+    border-radius:12px;
+    padding:10px 12px;
+  }
+  .input input{
+    flex:1;
+    font-size:16px;
+    border:none;
+    outline:none;
+    background:transparent;
+    color:inherit;
+  }
+
+  /* Buttons */
+  .btn{
+    appearance:none;border:none;cursor:pointer;
+    background:var(--btn);color:#fff;
+    padding:10px 14px;border-radius:12px;font-size:15px;
+    box-shadow:0 6px 14px rgba(0,0,0,.22), inset 0 -2px 0 rgba(0,0,0,.08);
+    transition: transform .17s ease, box-shadow .2s ease, background .3s ease;
+    will-change: transform;
+  }
+  .btn:hover{transform: translateY(-2px) scale(1.03); box-shadow:0 10px 20px rgba(0,0,0,.28)}
+  .btn:active{transform: translateY(0) scale(.98); box-shadow:0 4px 10px rgba(0,0,0,.2)}
+  .btn.secondary{background:transparent;color:var(--text);border:2px solid var(--btn)}
+  .btn.icon{width:44px; padding:10px}
+  .btn.toggle{position:fixed; top:16px; right:16px; width:64px; height:32px; padding:0; border-radius:999px; background:#e5e7eb; display:flex; align-items:center; transition:background .35s ease; z-index:3}
+  .btn.toggle .dot{width:24px;height:24px;background:#fff;border-radius:999px;margin-left:4px;transition: transform .35s ease, background .35s ease}
+  body.dark .btn.toggle{background:#111827}
+  body.dark .btn.toggle .dot{transform: translateX(32px); background:#ffe57f}
+
+  /* Results */
+  .result{margin-top:14px}
+  .result h2{margin:6px 0 4px; font-size:22px}
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:8px}
+  .pill{
+    border:1px solid #00000012; border-radius:12px; padding:10px;
+    background:#ffffff66;
+  }
+  .err{color:#ef4444; margin-top:10px}
+
+  /* Floating background clouds */
+  .cloud{
+    position:fixed; left:-240px; top:10%;
+    width:140px; height:80px; background:#fff; opacity:.6; border-radius:50%;
+    filter: blur(.5px);
+    animation: drift 70s linear infinite;
+  }
+  .cloud:before,.cloud:after{
+    content:""; position:absolute; background:#fff; border-radius:50%;
+  }
+  .cloud:before{ width:60%; height:60%; top:-30%; left:10%}
+  .cloud:after { width:85%; height:85%; top:-18%; left:38%}
+  .cloud.c2{top:35%; width:170px;height:95px; animation-duration:90s}
+  .cloud.c3{top:68%; width:130px;height:75px; animation-duration:80s}
+  @keyframes drift{ 0%{ transform:translateX(0)} 100%{ transform:translateX(110vw)} }
+
+  /* Weather effects container overlays */
+  .fx{ position:fixed; inset:0; pointer-events:none; z-index:0 }
+  /* Rain: animated gradient streaks (no external images) */
+  .fx.rain{
+    background-image: repeating-linear-gradient( 0deg,
+      rgba(255,255,255,.0) 0px, rgba(255,255,255,.0) 18px,
+      rgba(255,255,255,.45) 19px, rgba(255,255,255,.45) 20px);
+    transform: skewX(-15deg);
+    animation: rainFall .6s linear infinite;
+    opacity:.45;
+  }
+  @keyframes rainFall{ from{ background-position-y:-100% } to{ background-position-y:100% } }
+
+  /* Snow: multiple flakes using CSS variables + keyframes */
+  .fx.snow{ overflow:hidden }
+  .flake{
+    position:absolute; top:-10px; width:8px; height:8px;
+    background:#fff; border-radius:50%; opacity:.85;
+    animation: snowFall linear infinite, sway ease-in-out infinite;
+    filter: drop-shadow(0 0 2px rgba(255,255,255,.9));
+  }
+  @keyframes snowFall{ to{ transform: translateY(110vh) } }
+  @keyframes sway{ 0%,100%{ margin-left:0 } 50%{ margin-left:12px } }
+
+  /* Thunder flash overlay */
+  .fx.thunder{ background:#fff; opacity:0; animation: flash 3.2s infinite }
+  @keyframes flash{
+    0%,96%,100%{ opacity:0 }
+    12%,13%{ opacity:.9 }
+    14%{ opacity:0 }
+    58%,59%{ opacity:.7 }
+    60%{ opacity:0 }
+  }
+
+  /* Responsive */
+  @media (max-width:640px){
+    h1{font-size:22px}
+    .sub{font-size:12px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <!-- Dark Mode Switch -->
+  <button class="btn toggle" aria-label="Toggle dark mode" title="Toggle dark mode" onclick="toggleDark()">
+    <span class="dot" aria-hidden="true"></span>
+  </button>
+
+  <!-- Floating clouds -->
+  <div class="cloud"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+
+  <!-- Weather effects mount point(s) -->
+  <div id="fx-root"></div>
+
+  <main class="app" role="main">
+    <section class="card" aria-live="polite">
+      <h1>Cloudie ☁️</h1>
+      <p class="sub">Fast, accessible weather with voice input & animated effects.</p>
+
+      <div class="row">
+        <label class="input" for="city">
+          <span aria-hidden="true">🔎</span>
+          <input id="city" type="text" placeholder="Enter city" autocomplete="off" aria-label="City name"/>
+        </label>
+        <button class="btn" onclick="getWeather()" aria-label="Get weather">Get Weather</button>
+        <button class="btn icon secondary" onclick="getMyLocation()" aria-label="Use my location" title="Use my location">📍</button>
+        <button class="btn icon secondary" onclick="startVoice()" aria-label="Speak city" title="Speak city">🎤</button>
+      </div>
+
+      <div id="out" class="result" role="region" aria-live="polite"></div>
+      <div id="msg" class="err" role="alert"></div>
+    </section>
+  </main>
+
+<script>
+  /* --------- Theme --------- */
+  function toggleDark(){ document.body.classList.toggle('dark'); }
+
+  /* --------- Utilities --------- */
+  const out = document.getElementById('out');
+  const msg = document.getElementById('msg');
+  const fxRoot = document.getElementById('fx-root');
+
+  function setMessage(text){ msg.textContent = text || ''; }
+  function iconFor(condition){
+    const s = (condition||'').toLowerCase();
+    if (s.includes('snow')) return '❄️';
+    if (s.includes('thunder') || s.includes('storm')) return '⛈️';
+    if (s.includes('rain') || s.includes('drizzle')) return '🌧️';
+    if (s.includes('cloud')) return '☁️';
+    if (s.includes('sun') || s.includes('clear')) return '☀️';
+    return '🌍';
+  }
+  function setBackground(condition){
+    const s = (condition||'').toLowerCase();
+    if (s.includes('snow')) document.body.style.background = 'linear-gradient(135deg,#83a4d4,#b6fbff)';
+    else if (s.includes('thunder') || s.includes('storm')) document.body.style.background = 'linear-gradient(135deg,#0f2027,#203a43 55%,#2c5364)';
+    else if (s.includes('rain') || s.includes('drizzle')) document.body.style.background = 'linear-gradient(135deg,#373B44,#4286f4)';
+    else if (s.includes('cloud')) document.body.style.background = 'linear-gradient(135deg,#757F9A,#D7DDE8)';
+    else if (s.includes('sun') || s.includes('clear')) document.body.style.background = 'linear-gradient(135deg,#FFD194,#D1913C)';
+    else document.body.style.background = 'linear-gradient(120deg,#90A8C3,#ADA7C9)';
+  }
+
+  /* --------- Weather Effects --------- */
+  function clearEffects(){ fxRoot.innerHTML = ''; }
+  function addRain(){
+    const d = document.createElement('div');
+    d.className = 'fx rain';
+    fxRoot.appendChild(d);
+  }
+  function addThunder(){
+    const d = document.createElement('div');
+    d.className = 'fx thunder';
+    fxRoot.appendChild(d);
+  }
+  function addSnow(){
+    const wrap = document.createElement('div');
+    wrap.className = 'fx snow';
+    // Generate flakes with randomized duration/position/size
+    const count = 80;
+    for (let i=0; i<count; i++){
+      const f = document.createElement('div');
+      f.className = 'flake';
+      const size = 4 + Math.random()*6;
+      const left = Math.random()*100;
+      const fall = 6 + Math.random()*8; // seconds
+      const sway = 2 + Math.random()*3; // seconds
+      f.style.width = f.style.height = size+'px';
+      f.style.left = left+'vw';
+      f.style.animationDuration = `${fall}s, ${sway}s`;
+      f.style.animationDelay = `${Math.random()*-fall}s, 0s`;
+      wrap.appendChild(f);
+    }
+    fxRoot.appendChild(wrap);
+  }
+  function applyEffect(condition){
+    clearEffects();
+    const s = (condition||'').toLowerCase();
+    if (s.includes('snow')) addSnow();
+    else if (s.includes('thunder') || s.includes('storm')) { addRain(); addThunder(); }
+    else if (s.includes('rain') || s.includes('drizzle')) addRain();
+  }
+
+  /* --------- Voice: Speech-to-Text --------- */
+  function startVoice(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR){ setMessage('Voice input not supported in this browser.'); return; }
+    const r = new SR();
+    r.lang = 'en-IN';
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    setMessage('Listening… 🎙️');
+    r.start();
+    r.onresult = (e)=>{
+      const transcript = e.results[0][0].transcript;
+      document.getElementById('city').value = transcript;
+      setMessage('');
+      getWeather();
+    };
+    r.onerror = ()=> setMessage('Could not recognize speech. Try again.');
+    r.onend = ()=> setMessage('');
+  }
+
+  /* --------- Text-to-Speech --------- */
+  function speak(text){
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-GB';
+    u.rate = 1.0;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  /* --------- Fetch Weather --------- */
+  async function getWeather(cityArg){
+    setMessage('');
+    const cityEl = document.getElementById('city');
+    const city = (cityArg ?? cityEl.value).trim();
+    if (!city){ setMessage('⚠️ Please enter a city.'); return; }
+
+    try{
+      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`, {headers:{'Accept':'application/json'}});
+      if (!res.ok) throw new Error('Failed to fetch weather');
+      const data = await res.json();
+
+      const area = data?.nearest_area?.[0]?.areaName?.[0]?.value || city;
+      const cond = data?.current_condition?.[0]?.weatherDesc?.[0]?.value || 'Unknown';
+      const tempC = data?.current_condition?.[0]?.temp_C ?? '?';
+      const wind = data?.current_condition?.[0]?.windspeedKmph ?? '?';
+      const hum = data?.current_condition?.[0]?.humidity ?? '?';
+      const feels = data?.current_condition?.[0]?.FeelsLikeC ?? '?';
+      const ico = iconFor(cond);
+
+      // UI
+      out.innerHTML = `
+        <h2>${ico} ${area}</h2>
+        <div class="grid" role="list">
+          <div class="pill" role="listitem"><b>Condition:</b> ${cond}</div>
+          <div class="pill" role="listitem"><b>Temp:</b> ${tempC}°C (feels ${feels}°C)</div>
+          <div class="pill" role="listitem"><b>Wind:</b> ${wind} km/h</div>
+          <div class="pill" role="listitem"><b>Humidity:</b> ${hum}%</div>
+        </div>
+      `;
+
+      // Background + effects + TTS
+      setBackground(cond);
+      applyEffect(cond);
+      speak(`Weather in ${area}. ${cond}. Temperature ${tempC} degrees Celsius. Wind ${wind} kilometers per hour.`);
+    }catch(err){
+      setMessage('❌ '+ (err.message || 'Something went wrong'));
+    }
+  }
+
+  /* --------- Geolocation --------- */
+  function getMyLocation(){
+    if (!navigator.geolocation){ setMessage('Geolocation not supported.'); return; }
+    setMessage('Getting your location…');
+    navigator.geolocation.getCurrentPosition(
+      (pos)=>{ setMessage(''); getWeather(`${pos.coords.latitude},${pos.coords.longitude}`); },
+      ()=> setMessage('Location access denied.')
+    );
+  }
+
+  /* --------- Quality of life --------- */
+  document.getElementById('city').addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter') getWeather();
+  });
+
+  // Optional: fetch on load using approximate IP-based city via wttr "auto"
+  (async function init(){
+    try{
+      const res = await fetch('https://wttr.in/?format=j1');
+      const data = await res.json();
+      const area = data?.nearest_area?.[0]?.areaName?.[0]?.value;
+      if (area){ document.getElementById('city').value = area; getWeather(area); }
+    }catch{}
+  })();
+</script>
+</body>
+</html>
